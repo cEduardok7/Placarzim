@@ -11,12 +11,11 @@ export default async () => {
       headers: {
         "content-type": "application/json; charset=utf-8",
         // o navegador sempre pergunta de novo (F5 traz o placar mais recente);
-        // a CDN do Netlify guarda por 1 minuto, então a API é consultada
-        // no máximo 1 vez por minuto e o limite grátis (10/min) nunca estoura.
+        // a CDN do Netlify guarda por 30 segundos, então a API é consultada
+        // no máximo 2 vezes por minuto e o limite grátis (10/min) não estoura.
         "cache-control": cache ? "public, max-age=0, must-revalidate" : "no-store",
-        "netlify-cdn-cache-control": cache
-          ? "public, durable, s-maxage=60, stale-while-revalidate=300"
-          : "no-store",
+        // CDN guarda só 30 segundos e nunca entrega cópia velha
+        "netlify-cdn-cache-control": cache ? "public, s-maxage=30" : "no-store",
       },
     });
 
