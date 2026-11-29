@@ -571,7 +571,11 @@ td.pos small{display:block;font-size:10px;font-weight:700;line-height:1}
   <section class="view" id="v-jogos">
     <div class="lead"><h2>Jogos</h2><p id="lv-lead"></p></div>
     <div class="panel livebox" id="livebox" hidden></div>
-    <div><div class="sub">Jogos da rodada</div><div class="chips" id="lv-r" role="group" aria-label="Rodada"></div></div>
+    <div class="trnav" role="group" aria-label="Rodada">
+      <button class="arw" id="lv-prev" aria-label="Rodada anterior">‹</button>
+      <div class="trl"><b id="lv-rl"></b><button id="lv-cur" class="trnow">ir para a rodada atual</button></div>
+      <button class="arw" id="lv-next" aria-label="Próxima rodada">›</button>
+    </div>
     <div class="panel" id="lv-in"></div>
     <div class="btns"><button id="lv-clr">Zerar placares</button></div>
     <div id="lv-now" style="display:flex;flex-direction:column;gap:16px">
@@ -1304,7 +1308,8 @@ function renderAcertos(){
 /* =============== AO VIVO =============== */
 const pbarLv=m=>{const h=TEAMS[m.h],a=TEAMS[m.a],pr=predict(ST_NOW,m.h,m.a,m.r===37?absOf(m.h):[],m.r===37?absOf(m.a):[]).p;return `<span class="bar lvb" style="${pcols(h,a)}" title="Chance: ${h.n} ${pr[0]}%, empate ${pr[1]}%, ${a.n} ${pr[2]}%"><span class="h" style="flex-basis:${pr[0]}%">${pr[0]}</span><span class="d" style="flex-basis:${pr[1]}%">${pr[1]}</span><span class="a" style="flex-basis:${pr[2]}%">${pr[2]}</span></span>`;};
 const lvRounds=()=>[37,38].filter(r=>ALLSIM.some(m=>m.r===r&&!m.real));
-function lvRound(){const rs=lvRounds();if(!rs.length)return 38;return rs.includes(S.lvr)?S.lvr:rs[0];}
+function lvDefault(){const rs=lvRounds();return rs.length?rs[0]:38;}
+function lvRound(){return S.lvr>=1&&S.lvr<=38?S.lvr:lvDefault();}
 const liveOf=id=>API_OK?LIVE_API[id]:(S.live[id]||LIVE_API[id]);
 function liveTable(R){
   const st=TEAMS.map(blank);
@@ -1321,7 +1326,9 @@ function renderAoVivo(){
   renderLiveBanner();
   {const anyLive=ALLSIM.some(m=>!m.real&&liveOf(m.id)),t=anyLive?'Placares em tempo real e a tabela se acabasse agora':(API_OK?'':'Marque os gols enquanto os jogos rolam e veja a tabela se acabasse agora');$('lv-lead').textContent=t;$('lv-lead').hidden=!t;}
   const rs=lvRounds(),R=lvRound();
-  $('lv-r').innerHTML=rs.map(r=>`<button data-lvr="${r}" aria-pressed="${r===R}">Rodada ${r}</button>`).join('');
+  {const L0=ALLSIM.filter(m=>m.r===R),done=L0.every(m=>m.real),live=L0.some(m=>!m.real&&liveOf(m.id));
+   $('lv-rl').textContent=`${R}ª rodada`+(live?' · ao vivo':done?' · encerrada':R===lvDefault()?' · atual':'');
+   $('lv-cur').hidden=R===lvDefault();$('lv-prev').disabled=R<=1;$('lv-next').disabled=R>=38;}
   const L=ALLSIM.filter(m=>m.r===R);
   const fx=id=>FIX.find(f=>f.id===id);
   $('lv-in').innerHTML=L.length?L.map(m=>{
@@ -1352,11 +1359,13 @@ function renderAoVivo(){
   $('lv-note').textContent=(API_OK?'Os placares chegam sozinhos e a página se atualiza a cada 2 minutos durante os jogos (pode haver alguns minutos de atraso). ':'')+'O número da posição fica vermelho nos times que estão jogando. A seta compara com a tabela oficial de hoje. Os placares ficam salvos só neste aparelho e não mexem no Simulador.'+(otherPend?' Jogos da 37ª rodada que ainda não aconteceram não entram nesta conta.':'');
 }
 document.addEventListener('click',e=>{
-  let b=e.target.closest('[data-lvr]');if(b){S.lvr=+b.dataset.lvr;save();renderAoVivo();return;}
-  b=e.target.closest('[data-lvgo]');if(b){S.live[b.dataset.lvgo]=[0,0];save();renderAoVivo();return;}
+  let b=e.target.closest('[data-lvgo]');if(b){S.live[b.dataset.lvgo]=[0,0];save();renderAoVivo();return;}
   b=e.target.closest('[data-lvoff]');if(b){delete S.live[b.dataset.lvoff];save();renderAoVivo();return;}
   b=e.target.closest('[data-lv]');if(b){if(!S.live[b.dataset.lv]&&LIVE_API[b.dataset.lv])S.live[b.dataset.lv]=[...LIVE_API[b.dataset.lv]];const v=S.live[b.dataset.lv];if(!v)return;const k=+b.dataset.k;v[k]=Math.max(0,v[k]+(+b.dataset.d));save();renderAoVivo();}
 });
+$('lv-prev').addEventListener('click',()=>{S.lvr=Math.max(1,lvRound()-1);renderAoVivo();});
+$('lv-next').addEventListener('click',()=>{S.lvr=Math.min(38,lvRound()+1);renderAoVivo();});
+$('lv-cur').addEventListener('click',()=>{S.lvr=0;renderAoVivo();});
 $('lv-clr').addEventListener('click',()=>{const R=lvRound();ALLSIM.forEach(m=>{if(m.r===R)delete S.live[m.id];});save();renderAoVivo();});
 
 /* =============== CHANCES AO LONGO DO CAMPEONATO =============== */
