@@ -37,7 +37,16 @@ export default async (req) => {
   };
 
   try {
-    // lista da temporada inteira (códigos dos 380 jogos): 1 consulta, guardada 1 dia
+    // jogos de um dia (o plano grátis não aceita buscar pela temporada 2026,
+    // mas aceita por data): 1 consulta, guardada 7 dias se o dia já passou
+    const dia = q.get("data");
+    if (dia && /^\d{4}-\d{2}-\d{2}$/.test(dia)) {
+      const L = (await get(`/fixtures?date=${dia}&timezone=UTC`)).filter((f) => String(f.league && f.league.id) === LEAGUE);
+      const jogos = L.map((f) => ({ id: f.fixture.id, h: f.teams.home.name, a: f.teams.away.name, st: f.fixture.status.short }));
+      const passado = dia < new Date().toISOString().slice(0, 10);
+      return json({ at: new Date().toISOString(), jogos }, 200, passado ? 604800 : 600);
+    }
+    // lista da temporada inteira (só em planos pagos)
     if (q.get("temporada")) {
       const L = await get(`/fixtures?league=${LEAGUE}&season=${season}`);
       const jogos = L.map((f) => ({ id: f.fixture.id, h: f.teams.home.name, a: f.teams.away.name, st: f.fixture.status.short }));
