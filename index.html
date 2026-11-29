@@ -401,6 +401,7 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
 .rtl{display:flex;flex-wrap:wrap;gap:8px}
 :root[data-theme="dark"] .crest.im{filter:drop-shadow(0 0 1px rgba(255,255,255,.85)) drop-shadow(0 0 .5px rgba(255,255,255,.6))}
 #brand{cursor:pointer}
+@media (max-width:440px){nav button{font-size:12.5px;padding:6px 2px}}
 </style>
 </head>
 <body>
@@ -414,12 +415,12 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
       <button role="tab" data-v="jogos">Jogos</button>
       <button role="tab" data-v="tabela">Tabela</button>
       <button role="tab" data-v="chances">Chances</button>
+      <button role="tab" data-v="caminhos">Caminhos</button>
       <button role="tab" data-v="simulador">Simulador</button>
       <button role="tab" data-v="times">Times</button>
       <button role="tab" id="more" aria-expanded="false" aria-controls="more-row">Mais ▾</button>
     </nav>
     <div class="more" id="more-row" hidden>
-      <button data-v="caminhos">Caminhos</button>
       <button data-v="palpites">Palpites</button>
       <button data-v="destaques">Destaques</button>
       <button data-v="confronto">Confronto</button>
