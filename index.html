@@ -655,7 +655,7 @@ const HS={
 const normTxt=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const TEAM_KW=[['CAP',/paranaense|athletico/],['CAM',/mineiro|atletico[- ]?mg/],['FLA',/flamengo/],['PAL',/palmeiras/],['CRU',/cruzeiro/],['FLU',/fluminense/],['BAH',/bahia/],['RBB',/bragantino/],['SAN',/santos/],['VAS',/vasco/],['SAO',/sao paulo/],['CFC',/coritiba/],['VIT',/vitoria/],['BOT',/botafogo/],['COR',/corinthians/],['GRE',/gremio/],['MIR',/mirassol/],['INT',/internacional/],['REM',/\bremo\b/],['CHA',/chapecoense/]];
 const teamFromName=(a,b)=>{const s=normTxt(a+' '+(b||''));for(const [k,re] of TEAM_KW)if(re.test(s)){const t=TEAMS.find(x=>x.s===k);return t?t.id:null;}return null;};
-let API_OK=false;const LIVE_API={};
+let API_OK=false;const LIVE_API={};const API_UTC={};
 (function(){
   const d=window.API_DATA;if(!d||!Array.isArray(d.matches))return;
   const norm=x=>(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -663,6 +663,7 @@ let API_OK=false;const LIVE_API={};
   const bySig={};TEAMS.forEach(t=>bySig[t.s]=t.id);
   const tid=teamFromName;
   const list=d.matches.map(m=>({r:m.r,st:m.st,utc:m.utc||'',h:tid(m.h,m.hn),a:tid(m.a,m.an),hs:m.sh,as:m.sa}));
+  list.forEach(m=>{if(m.h!=null&&m.a!=null&&m.utc)API_UTC[m.h+'-'+m.a]=m.utc;});
   const bad=d.matches.filter((m,i)=>list[i].h==null||list[i].a==null);
   if(bad.length){console.warn('API: times não reconhecidos',bad);return;}
   const fin=list.filter(m=>(m.st==='FINISHED'||m.st==='AWARDED')&&m.hs!=null&&m.as!=null);
@@ -1463,11 +1464,15 @@ const stAttr=id=>API_OK&&id?` data-stats="${id}" role="button" tabindex="0"`:'';
 async function getJSON(u){const r=await fetch(u,{cache:'no-store'});const d=await r.json().catch(()=>({erro:'Resposta inválida'}));if(!r.ok||d.erro)throw new Error(d.erro||('Erro '+r.status));return d;}
 function statsSheet(){let el=$('stsheet');if(el)return el;el=document.createElement('div');el.id='stsheet';el.className='shm sheet';el.innerHTML='<div class="sbox" role="dialog" aria-modal="true" aria-label="Estatísticas do jogo"><div id="stbody"></div><div class="btns"><button class="pri" id="st-ref">Atualizar</button><button id="st-x">Fechar</button></div></div>';
   document.body.appendChild(el);el.addEventListener('click',e=>{if(e.target===el)el.hidden=true;});$('st-x').onclick=()=>el.hidden=true;return el;}
-let AF_SEASON=null;
+const AF_DAY={};
 async function afIdOf(m){
   if(AF_ID[m.id])return AF_ID[m.id];
-  if(!AF_SEASON)AF_SEASON=await getJSON('/api/stats?temporada=1');
-  (AF_SEASON.jogos||[]).forEach(j=>{const h=teamFromName(j.h),a=teamFromName(j.a),x=ALLSIM.find(y=>y.h===h&&y.a===a);if(x)AF_ID[x.id]=j.id;});
+  const take=L=>(L.jogos||[]).forEach(j=>{const h=teamFromName(j.h),a=teamFromName(j.a),x=ALLSIM.find(y=>y.h===h&&y.a===a);if(x)AF_ID[x.id]=j.id;});
+  const u=API_UTC[m.h+'-'+m.a];
+  if(u){const dia=u.slice(0,10);
+    try{if(!AF_DAY[dia])AF_DAY[dia]=await getJSON('/api/stats?data='+dia);take(AF_DAY[dia]);}catch(e){if(m.real)throw e;}
+    if(AF_ID[m.id])return AF_ID[m.id];}
+  if(!m.real){take(await getJSON('/api/stats'));}   /* jogo ao vivo: lista dos jogos em andamento */
   return AF_ID[m.id];
 }
 async function openStats(mid){
