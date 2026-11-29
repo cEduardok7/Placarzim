@@ -941,7 +941,8 @@ function renderCaminhos(){
     <div><div class="sub">Pontos finais e chance</div><div class="panel tw"><table><thead><tr><th class="tl">Pts finais</th><th>Ocorre</th><th>Atinge</th></tr></thead><tbody>${fins.map(x=>`<tr><td class="tl">${x.f}</td><td>${fp(x.p)}</td><td style="font-weight:700;color:${col(x.h)}">${fp(x.h)}</td></tr>`).join('')}</tbody></table></div></div>
     <p class="note">Simulação de 12 mil rodadas finais. Considera os placares que você digitou ou alterou no Simulador. "Depende de outros jogos" quer dizer que o resultado do time sozinho não decide.</p>`;
 }
-$('cteam').innerHTML=TEAMS.map(t=>`<option value="${t.id}">${t.n}</option>`).join('');
+const TEAMS_AZ=()=>[...TEAMS].sort((a,b)=>a.n.localeCompare(b.n,'pt-BR'));
+$('cteam').innerHTML=TEAMS_AZ().map(t=>`<option value="${t.id}">${t.n}</option>`).join('');
 $('cgoal').innerHTML=Object.entries(GOALS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('cteam').addEventListener('change',e=>{S.ct=+e.target.value;save();renderCaminhos();});
 $('cgoal').addEventListener('change',e=>{S.cg=e.target.value;save();renderCaminhos();});
@@ -1180,7 +1181,7 @@ function evoCol(id){const k=S.evo.indexOf(id);if(k<0)return 'var(--line)';let c=
 function slotOf(id){const i=S.evo.indexOf(id);return i<0?-1:i;}
 function renderEvo(){
   $('emode').innerHTML=[['pos','Posição'],['pts','Pontos']].map(([k,l])=>`<button aria-pressed="${S.mode===k}" data-mode="${k}">${l}</button>`).join('');
-  $('echips').innerHTML=TEAMS.map(t=>{const s=slotOf(t.id);return `<button data-evo="${t.id}" aria-pressed="${s>=0}"><i style="background:${s>=0?evoCol(t.id):'var(--line)'}"></i>${t.s}</button>`;}).join('');
+  $('echips').innerHTML=TEAMS_AZ().map(t=>{const s=slotOf(t.id);return `<button data-evo="${t.id}" aria-pressed="${s>=0}"><i style="background:${s>=0?evoCol(t.id):'var(--line)'}"></i>${t.s}</button>`;}).join('');
   const R=Array.from({length:LR-25},(_,i)=>26+i),labels=R.map((r,i)=>i===R.length-1?'hoje':''+r);
   const W=640,H=340,L=34,Rr=52,T=14,B=26,iw=W-L-Rr,ih=H-T-B,st=iw/(R.length-1);
   const sel=S.evo,val=id=>R.map(r=>S.mode==='pos'?POS[r][id]:SNAP[r][id].p);
@@ -1268,7 +1269,7 @@ function renderLiveBanner(){
   const lb=$('livebox'),live=ALLSIM.filter(m=>!m.real&&liveOf(m.id));
   lb.hidden=!live.length;if(!live.length)return;
   lb.innerHTML=`<div class="lbh"><span class="lvt">● Ao vivo agora</span><a href="#lv-now" onclick="event.preventDefault();$('lv-now').scrollIntoView({behavior:'smooth'})">tabela se acabasse agora ›</a></div>`+live.map(m=>{const h=TEAMS[m.h],a=TEAMS[m.a],v=liveOf(m.id);
-    return `<div class="lbr"${API_OK?` data-stats="${m.id}" role="button" tabindex="0"`:''}><span class="tm">${crest(h)}<span>${h.n}</span></span><b>${v[0]} x ${v[1]}</b><span class="tm a">${crest(a)}<span>${a.n}</span></span><small>${API_OK?`<span data-lm="${m.id}">${minuteText(m.id)}</span> · toque para ver as estatísticas`:'Seu placar'}</small></div>`;}).join('');
+    return `<div class="lbr"${API_OK?` data-stats="${m.id}" role="button" tabindex="0"`:''}><span class="tm">${crest(h)}<span>${h.n}</span></span><b>${v[0]} x ${v[1]}</b><span class="tm a">${crest(a)}<span>${a.n}</span></span><small>${API_OK?`${v[2]==='PAUSED'?'Intervalo':'Ao vivo'} · toque para ver as estatísticas`:'Seu placar'}</small></div>`;}).join('');
 }
 function renderAoVivo(){
   renderLiveBanner();
@@ -1281,7 +1282,7 @@ function renderAoVivo(){
     if(m.real)return `<div class="lvg end"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${m.real[0]}</b><span>x</span><b>${m.real[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>Encerrado</span><span></span></div></div>`;
     const v=liveOf(m.id),f=fx(m.id);
     if(API_OK){if(!v)return `<div class="lvg"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><span style="color:var(--muted);font-weight:600">${f&&f.when?f.when.split(' · ')[1]||'':''}</span></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>${f?f.when:''}</span><span>Não começou</span></div>${pbarLv(m)}</div>`;
-      return `<div class="lvg on"${API_OK?` data-stats="${m.id}" role="button" tabindex="0"`:""}><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${v[0]}</b><span>x</span><b>${v[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span class="lv">● <span data-lm="${m.id}">${minuteText(m.id)}</span></span><span>ver estatísticas ›</span></div></div>`;}
+      return `<div class="lvg on"${API_OK?` data-stats="${m.id}" role="button" tabindex="0"`:""}><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${v[0]}</b><span>x</span><b>${v[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span class="lv">● ${v[2]==='PAUSED'?'Intervalo':'Ao vivo'}</span><span>ver estatísticas ›</span></div></div>`;}
     if(!v)return `<div class="lvg"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><button class="go" data-lvgo="${m.id}">Começou</button></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>${f?f.when:''}</span><span>Não começou</span></div>${pbarLv(m)}</div>`;
     const st=(k)=>`<div class="st"><button data-lv="${m.id}" data-k="${k}" data-d="1" aria-label="Gol">+</button><button data-lv="${m.id}" data-k="${k}" data-d="-1" aria-label="Tirar gol"${v[k]?'':' disabled'}>−</button></div>`;
     return `<div class="lvg on"${API_OK?` data-stats="${m.id}" role="button" tabindex="0"`:""}><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc">${st(0)}<b>${v[0]}</b><span>x</span><b>${v[1]}</b>${st(1)}</div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span class="lv">● ${LIVE_API[m.id]&&!S.live[m.id]?'Ao vivo · placar automático':'Em andamento'}</span><button class="go" style="padding:3px 10px;font-size:12px" data-lvoff="${m.id}">Não começou</button></div></div>`;
@@ -1465,7 +1466,6 @@ async function openStats(mid){
       if(!j){$('stbody').innerHTML=head(v[0],v[1])+'<div class="empty">Este jogo ainda não aparece como ao vivo na API de estatísticas. A lista é conferida a cada 5 minutos; tente de novo daqui a pouco.</div>';return;}
       AF_ID[mid]=j.id;}
     const d=await getJSON('/api/stats?id='+AF_ID[mid]);
-    if(d.min!=null){LMIN[mid]={min:d.min,st:d.st,at:d.at};tickMinutes();} /* aproveita a consulta das estatísticas para acertar o minuto */
     const val=x=>x==null?0:typeof x==='string'?parseFloat(x)||0:x;
     const rows=ST_PT.map(([k,l])=>{const s=(d.stats||[]).find(x=>x.k===k);if(!s||(s.h==null&&s.a==null))return '';const x=val(s.h),y=val(s.a),t=x+y||1;
       return `<div class="str"><b>${s.h??0}</b><span>${l}</span><b>${s.a??0}</b><div class="stb" style="${pcols(h,a)}"><i style="width:${x/t*100}%;background:var(--home)"></i><i style="width:${y/t*100}%;background:var(--away)"></i></div></div>`;}).join('');
@@ -1479,19 +1479,7 @@ async function openStats(mid){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-stats]');if(b&&API_OK){e.preventDefault();openStats(b.dataset.stats);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('stsheet'))$('stsheet').hidden=true;const b=e.target.closest&&e.target.closest('[data-stats]');if(b&&API_OK&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openStats(b.dataset.stats);}});
 
-/* =============== MINUTO DO JOGO =============== */
-const LMIN={};
-function minuteText(mid){
-  const v=liveOf(mid);if(v&&v[2]==='PAUSED')return 'Intervalo';
-  const a=LMIN[mid];
-  if(a){if(a.st==='HT')return 'Intervalo';const m=a.min+Math.floor((Date.now()-Date.parse(a.at))/60000);
-    if(a.st==='1H')return m>45?"45+'":m+"'";if(a.st==='2H')return m>90?"90+'":m+"'";return m+"'";}
-  const f=FIX.find(x=>x.id===mid);if(!f||!f.utc)return 'Ao vivo';
-  const e=Math.floor((Date.now()-Date.parse(f.utc))/60000)+1;   /* estimativa pelo horário de início, sem gastar consulta */
-  if(e<1)return 'Ao vivo';if(e<=45)return e+"'";if(e<=62)return e<=50?"45+'":'Intervalo';const m2=e-17;return m2>90?"90+'":m2+"'";
-}
-function tickMinutes(){document.querySelectorAll('[data-lm]').forEach(el=>el.textContent=minuteText(el.dataset.lm));}
-setInterval(tickMinutes,20000);
+
 
 const views=['jogos','retro','tabela','chances','caminhos','destaques','simulador','palpites','times','confronto','evolucao','rodadas','acertos'];
 function show(v){
@@ -1563,9 +1551,9 @@ $('sim-all').addEventListener('click',()=>{SIMK=20;renderSimTable();});
 $('sim-hide').addEventListener('click',()=>{SIMK=0;renderSimTable();});
 $('sim-clr-r').addEventListener('click',()=>{ALLSIM.filter(m=>m.r===SIMR).forEach(m=>delete S.sim[m.id]);save();renderSimInputs();renderSimTable();});
 $('sim-clear').addEventListener('click',()=>{S.sim={};save();renderSimInputs();renderSimTable();});
-$('tsel').innerHTML=TEAMS.map(t=>`<option value="${t.id}">${t.n}</option>`).join('');
+$('tsel').innerHTML=TEAMS_AZ().map(t=>`<option value="${t.id}">${t.n}</option>`).join('');
 $('tsel').value=S.team;$('tsel').addEventListener('change',e=>{S.team=+e.target.value;save();renderTimes();});
-['ca','cb'].forEach(k=>{const el=$(k);el.innerHTML=TEAMS.map(t=>`<option value="${t.id}">${t.n}</option>`).join('');el.value=k==='ca'?S.a:S.b;
+['ca','cb'].forEach(k=>{const el=$(k);el.innerHTML=TEAMS_AZ().map(t=>`<option value="${t.id}">${t.n}</option>`).join('');el.value=k==='ca'?S.a:S.b;
   el.addEventListener('change',e=>{if(k==='ca')S.a=+e.target.value;else S.b=+e.target.value;save();renderConfronto();});});
 $('emode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.mode=b.dataset.mode;save();renderEvo();}});
 $('echips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=+b.dataset.evo,i=S.evo.indexOf(id);
