@@ -426,6 +426,14 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
 @media (max-width:520px){#ctbl th,#ctbl td{padding-left:2px;padding-right:2px;font-size:13px}#ctbl td.h{min-width:34px}#ctbl .team .nm{max-width:82px}#ctbl .crest{width:22px;height:24px}}
 @media (max-width:440px){.dt .ws{display:none}}
 .brand .dt{white-space:nowrap}
+.trnav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.trnav .arw{width:44px;height:44px;flex:none}
+.trl{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.trl b{font-size:16px}
+.trnow{border:0;background:none;color:var(--accent);font-weight:600;font-size:13px;cursor:pointer;padding:2px 6px}
+.trnow[hidden]{display:none}
+td.pos small{display:block;font-size:10px;font-weight:700;line-height:1}
+.mvu{color:var(--accent)}.mvd{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -460,6 +468,11 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
   <section class="view" id="v-tabela">
     <div class="lead"><h2>Classificação</h2><p id="ultjogo"></p></div>
         <div class="chips" id="tmode" role="group" aria-label="Tipo de tabela"></div>
+    <div class="trnav" role="group" aria-label="Rodada da tabela">
+      <button class="arw" id="tr-prev" aria-label="Rodada anterior">‹</button>
+      <div class="trl"><b id="tr-lbl"></b><button id="tr-now" class="trnow">voltar para hoje</button></div>
+      <button class="arw" id="tr-next" aria-label="Próxima rodada">›</button>
+    </div>
     <div class="panel tw"><table id="tbl"></table></div>
     <div class="legend">
       <span style="--c:var(--zl)">Libertadores (1º ao 4º)</span>
@@ -885,8 +898,29 @@ function sideTable(side){ /* tabela só dos jogos em casa ou só fora, com todos
     x.j++;x.gf+=gf;x.ga+=ga;if(gf>ga){x.p+=3;x.w++;}else if(gf<ga)x.l++;else{x.p++;x.d++;}});
   return TEAMS.map(t=>({t,...st[t.id],sg:st[t.id].gf-st[t.id].ga})).sort((a,b)=>b.p-a.p||b.w-a.w||b.sg-a.sg||b.gf-a.gf);
 }
+/* classificação depois da rodada N (jogos reais com rodada <= N); side: 'g' geral, 'h' só casa, 'a' só fora */
+function tableAt(N,side){
+  const st=TEAMS.map(()=>({p:0,w:0,d:0,l:0,gf:0,ga:0,j:0,res:[]}));
+  ALLSIM.filter(m=>m.real&&m.r<=N).sort((a,b)=>a.r-b.r).forEach(m=>{const [hs,as]=m.real;
+    [[m.h,hs,as,'h'],[m.a,as,hs,'a']].forEach(([id,gf,ga,sd])=>{if(side!=='g'&&side!==sd)return;const x=st[id];
+      x.j++;x.gf+=gf;x.ga+=ga;if(gf>ga){x.p+=3;x.w++;x.res.push('V');}else if(gf<ga){x.l++;x.res.push('D');}else{x.p++;x.d++;x.res.push('E');}});});
+  return st;
+}
 function renderTabela(){
   const md=S.tmode||'g';
+  const N=Math.min(Math.max(1,S.trd||LR),LR),isNow=N===LR;
+  $('tr-lbl').textContent=isNow?`Hoje · após a ${N}ª rodada`:`Após a ${N}ª rodada`;
+  $('tr-now').hidden=isNow;$('tr-prev').disabled=N<=1;$('tr-next').disabled=isNow;
+  if(!isNow){
+    const st=tableAt(N,md),o=rankIds(st),prev=N>1?posOf(tableAt(N-1,md)):null;
+    const fh=r=>`<span class="form" aria-label="Últimos 5 jogos">${r.slice(-5).map(c=>`<i class="${c}">${c}</i>`).join('')}</span>`;
+    $('tbl').innerHTML=`<thead><tr><th>#</th><th class="tl">Time</th><th>P</th><th>J</th><th>V</th><th class="hm">E</th><th class="hm">D</th><th>GP</th><th>GC</th><th>SG</th><th class="hm">Últ. 5</th></tr></thead><tbody>`+
+     o.map((id,i)=>{const t=TEAMS[id],x=st[id],p=i+1,sg=x.gf-x.ga,d=prev?prev[id]-p:0,mv=d>0?`<small class="mvu">▲${d}</small>`:d<0?`<small class="mvd">▼${-d}</small>`:'';
+       return `<tr class="${md==='g'?zone(p):''}"><td class="pos">${p}${mv}</td><td class="tl">${teamLink(t)}</td><td class="pts">${x.p}</td><td>${x.j}</td><td>${x.w}</td><td class="hm">${x.d}</td><td class="hm">${x.l}</td><td>${x.gf}</td><td>${x.ga}</td><td>${sg>0?'+':''}${sg}</td><td class="hm">${fh(x.res)}</td></tr>`;}).join('')+'</tbody>';
+    $('tnote').textContent=(md==='g'?'':md==='h'?'Só os jogos em casa. ':'Só os jogos fora de casa. ')+'As setas mostram quantas posições o time subiu ou caiu em relação à rodada anterior. Jogos adiados entram na rodada a que pertencem, mesmo que tenham sido disputados depois.';
+    $('tmode').innerHTML=[['g','Geral'],['h','Mandante'],['a','Visitante']].map(([k,l])=>`<button aria-pressed="${md===k}" data-tm="${k}">${l}</button>`).join('');
+    return;
+  }
   $('tmode').innerHTML=[['g','Geral'],['h','Mandante'],['a','Visitante']].map(([k,l])=>`<button aria-pressed="${md===k}" data-tm="${k}">${l}</button>`).join('');
   if(md!=='g'){
     const L=sideTable(md);
@@ -900,6 +934,9 @@ function renderTabela(){
    RANK.map(id=>{const t=TEAMS[id];return `<tr class="${zone(t.pos)}"><td class="pos">${t.pos}</td><td class="tl">${teamLink(t)}</td><td class="pts">${t.p}</td><td>${t.j}</td><td>${t.w}</td><td class="hm">${t.d}</td><td class="hm">${t.l}</td><td>${t.gf}</td><td>${t.ga}</td><td>${t.sg>0?'+':''}${t.sg}</td><td class="hm">${formHtml(t)}</td></tr>`;}).join('')+`</tbody>`;
 }
 $('tmode').addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b)return;S.tmode=b.dataset.tm;save();renderTabela();});
+$('tr-prev').addEventListener('click',()=>{S.trd=Math.max(1,(S.trd||LR)-1);renderTabela();});
+$('tr-next').addEventListener('click',()=>{const n=(S.trd||LR)+1;S.trd=n>=LR?null:n;renderTabela();});
+$('tr-now').addEventListener('click',()=>{S.trd=null;renderTabela();});
 
 /* ---- Caminhos: o que cada time precisa ---- */
 const GOALS={t:['Ser campeão',i=>i===0],g4:['Libertadores direta (G4)',i=>i<4],g6:['Libertadores (G6)',i=>i<6],sa:['Vaga em copa (até o 12º)',i=>i<12],nz:['Escapar do rebaixamento',i=>i<16]};
