@@ -35,7 +35,8 @@ export default async (req) => {
 
   try {
     if (!id) {
-      const L = await get(`/fixtures?live=${LEAGUE}`);
+      // a API só aceita live=all ou vários ids (id-id); busca todos e filtra o Brasileirão
+      const L = (await get(`/fixtures?live=all`)).filter((f) => String(f.league && f.league.id) === LEAGUE);
       const jogos = L.map((f) => ({
         id: f.fixture.id,
         h: f.teams.home.name,
