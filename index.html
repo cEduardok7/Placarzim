@@ -1286,7 +1286,7 @@ function renderAoVivo(){
   const fx=id=>FIX.find(f=>f.id===id);
   $('lv-in').innerHTML=L.length?L.map(m=>{
     const h=TEAMS[m.h],a=TEAMS[m.a];
-    if(m.real)return `<div class="lvg end"${stAttr(m.id)}><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${m.real[0]}</b><span>x</span><b>${m.real[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>Encerrado</span><span>${API_OK?'ver estatísticas ›':''}</span></div></div>`;
+    if(m.real)return `<div class="lvg end"${stAttr(m.id)}><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${m.real[0]}</b><span>x</span><b>${m.real[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>Encerrado</span><span>${statsOk(m.id)?'ver estatísticas ›':''}</span></div></div>`;
     const v=liveOf(m.id),f=fx(m.id);
     if(API_OK){if(!v)return `<div class="lvg"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><span style="color:var(--muted);font-weight:600">${f&&f.when?f.when.split(' · ')[1]||'':''}</span></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>${f?f.when:''}</span><span>Não começou</span></div>${pbarLv(m)}</div>`;
       return `<div class="lvg on"${API_OK?` data-stats="${m.id}" role="button" tabindex="0"`:""}><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${v[0]}</b><span>x</span><b>${v[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span class="lv">● ${v[2]==='PAUSED'?'Intervalo':'Ao vivo'}</span><span>ver estatísticas ›</span></div></div>`;}
@@ -1460,7 +1460,10 @@ function renderRetro(){
 /* =============== ESTATÍSTICAS AO VIVO (API-Football via Netlify) =============== */
 const ST_PT=[['Ball Possession','Posse de bola'],['Total Shots','Finalizações'],['Shots on Goal','Chutes no gol'],['Shots off Goal','Chutes para fora'],['Blocked Shots','Chutes bloqueados'],['Corner Kicks','Escanteios'],['Fouls','Faltas'],['Offsides','Impedimentos'],['Yellow Cards','Cartões amarelos'],['Red Cards','Cartões vermelhos'],['Goalkeeper Saves','Defesas do goleiro'],['Total passes','Passes'],['Passes %','Precisão de passe'],['expected_goals','Gols esperados (xG)']];
 const AF_ID={};
-const stAttr=id=>API_OK&&id?` data-stats="${id}" role="button" tabindex="0"`:'';
+/* plano grátis da API-Football: só jogos de ontem, hoje e amanhã (datas em UTC) */
+const statsOk=id=>{if(!API_OK||!id)return false;const m=ALLSIM.find(x=>x.id===id);if(!m)return false;if(!m.real&&liveOf(id))return true;
+  const u=API_UTC[m.h+'-'+m.a];if(!u)return false;const day=Date.parse(u.slice(0,10)+'T00:00:00Z'),t=new Date(),t0=Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate());return Math.abs(day-t0)<=86400000;};
+const stAttr=id=>statsOk(id)?` data-stats="${id}" role="button" tabindex="0"`:'';
 async function getJSON(u){const r=await fetch(u,{cache:'no-store'});const d=await r.json().catch(()=>({erro:'Resposta inválida'}));if(!r.ok||d.erro)throw new Error(d.erro||('Erro '+r.status));return d;}
 function statsSheet(){let el=$('stsheet');if(el)return el;el=document.createElement('div');el.id='stsheet';el.className='shm sheet';el.innerHTML='<div class="sbox" role="dialog" aria-modal="true" aria-label="Estatísticas do jogo"><div id="stbody"></div><div class="btns"><button class="pri" id="st-ref">Atualizar</button><button id="st-x">Fechar</button></div></div>';
   document.body.appendChild(el);el.addEventListener('click',e=>{if(e.target===el)el.hidden=true;});$('st-x').onclick=()=>el.hidden=true;return el;}
@@ -1494,7 +1497,7 @@ async function openStats(mid){
     const gh=m.real?m.real[0]:(d.gh??v[0]),ga=m.real?m.real[1]:(d.ga??v[1]);
     $('stbody').innerHTML=head(gh,ga,tag0)+(rows?`<div class="sts">${rows}</div>`:'<div class="empty">A API não tem estatísticas deste jogo.</div>')+(ev?`<div class="sub" style="margin:14px 0 6px">Lances</div><div class="stev">${ev}</div>`:'')+
       `<p class="note" style="margin:10px 0 0">${m.real?'Estatísticas finais da API-Football.':`Dados da API-Football de ${o.hour}:${o.minute}. Para caber no plano grátis, as estatísticas são renovadas a cada 4 minutos.`}</p>`;
-  }catch(err){$('stbody').innerHTML=head(v[0],v[1],tag0)+`<div class="empty">Não deu para carregar as estatísticas: ${String(err.message||err).replace(/[<>&]/g,'')}</div>`;}
+  }catch(err){const msg=String(err.message||err);const free=/Free plans/i.test(msg);$('stbody').innerHTML=head(v[0],v[1],tag0)+`<div class="empty">${free?'O plano grátis da API-Football só libera estatísticas de jogos de ontem, hoje e amanhã.':'Não deu para carregar as estatísticas: '+msg.replace(/[<>&]/g,'')}</div>`;}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-stats]');if(b&&API_OK){e.preventDefault();openStats(b.dataset.stats);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('stsheet'))$('stsheet').hidden=true;const b=e.target.closest&&e.target.closest('[data-stats]');if(b&&API_OK&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openStats(b.dataset.stats);}});
