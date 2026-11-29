@@ -2,7 +2,8 @@
 // A chave fica na variável de ambiente APIFOOTBALL_KEY e nunca aparece no navegador.
 //
 //   /api/stats          -> lista dos jogos do Brasileirão em andamento (id, times, minuto, placar)
-//   /api/stats?id=123   -> estatísticas e lances de um jogo
+//   /api/stats?id=123   -> estatísticas e lances de um jogo (ao vivo ou encerrado)
+//   /api/stats?temporada=1 -> códigos de todos os jogos da temporada
 //
 // O plano grátis permite 100 consultas por dia. Por isso a lista fica guardada
 // 5 minutos e cada jogo 4 minutos no Netlify: quem abrir o jogo nesse intervalo
@@ -24,7 +25,9 @@ const json = (obj, status = 200, secs = 0) =>
 export default async (req) => {
   const key = Netlify.env.get("APIFOOTBALL_KEY");
   if (!key) return json({ erro: "Falta a variável APIFOOTBALL_KEY no Netlify" }, 500);
-  const id = new URL(req.url).searchParams.get("id");
+  const q = new URL(req.url).searchParams;
+  const id = q.get("id");
+  const season = Netlify.env.get("TEMPORADA") || "2026";
   const get = async (path) => {
     const r = await fetch(BASE + path, { headers: { "x-apisports-key": key } });
     const d = await r.json().catch(() => ({}));
@@ -34,6 +37,12 @@ export default async (req) => {
   };
 
   try {
+    // lista da temporada inteira (códigos dos 380 jogos): 1 consulta, guardada 1 dia
+    if (q.get("temporada")) {
+      const L = await get(`/fixtures?league=${LEAGUE}&season=${season}`);
+      const jogos = L.map((f) => ({ id: f.fixture.id, h: f.teams.home.name, a: f.teams.away.name, st: f.fixture.status.short }));
+      return json({ at: new Date().toISOString(), jogos }, 200, 86400);
+    }
     if (!id) {
       // a API só aceita live=all ou vários ids (id-id); busca todos e filtra o Brasileirão
       const L = (await get(`/fixtures?live=all`)).filter((f) => String(f.league && f.league.id) === LEAGUE);
@@ -82,7 +91,8 @@ export default async (req) => {
         eventos,
       },
       200,
-      240
+      // jogo encerrado não muda mais: guarda 7 dias. Ao vivo: 4 minutos.
+      ["FT", "AET", "PEN"].includes(f.fixture.status.short) ? 604800 : 240
     );
   } catch (e) {
     return json({ erro: String(e.message || e) }, 502);
