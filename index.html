@@ -556,7 +556,7 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
     <p class="note">Cada jogo é previsto só com o que se sabia antes da rodada (tabela, gols e forma até ali). </p>
   </section>
   <section class="view" id="v-jogos">
-    <div class="lead"><h2>Jogos</h2><p id="lv-lead">Rodadas finais do Brasileirão</p></div>
+    <div class="lead"><h2>Jogos</h2><p id="lv-lead"></p></div>
     <div class="panel livebox" id="livebox" hidden></div>
     <div><div class="sub">Jogos da rodada</div><div class="chips" id="lv-r" role="group" aria-label="Rodada"></div></div>
     <div class="panel" id="lv-in"></div>
@@ -1282,6 +1282,7 @@ function renderLiveBanner(){
 }
 function renderAoVivo(){
   renderLiveBanner();
+  {const anyLive=ALLSIM.some(m=>!m.real&&liveOf(m.id)),t=anyLive?'Placares em tempo real e a tabela se acabasse agora':(API_OK?'':'Marque os gols enquanto os jogos rolam e veja a tabela se acabasse agora');$('lv-lead').textContent=t;$('lv-lead').hidden=!t;}
   const rs=lvRounds(),R=lvRound();
   $('lv-r').innerHTML=rs.map(r=>`<button data-lvr="${r}" aria-pressed="${r===R}">Rodada ${r}</button>`).join('');
   const L=ALLSIM.filter(m=>m.r===R);
@@ -1528,7 +1529,6 @@ function goTeam(id){S.team=id;save();$('tsel').value=id;if(location.hash==='#tim
 document.addEventListener('click',e=>{const b=e.target.closest('[data-team]');if(b)goTeam(+b.dataset.team);});
 const setTheme=t=>{document.documentElement.dataset.theme=t;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)));try{localStorage.setItem('bras-theme',t);}catch(e){}};
 setTheme(document.documentElement.dataset.theme);
-if(API_OK)$('lv-lead').textContent='Placares em tempo real e a tabela se acabasse agora';
 $('dtem').textContent=(API_OK?'Atualizado ':'Dados de ')+DATA_EM;$('ultjogo').textContent='Após o jogo '+ULTIMO_JOGO;
 {const n=MATCHES.filter(m=>m.r===37).length;$('n37').textContent=n+' jogos da 37ª rodada já foram disputados. Os times que ainda não jogaram têm 36 jogos.';}
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setTheme(b.dataset.t);try{show((location.hash||'#jogos').slice(1));}catch(err){}}});
