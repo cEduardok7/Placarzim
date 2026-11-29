@@ -421,6 +421,7 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
 .ste{display:flex;gap:8px}.ste .m{color:var(--muted);font-weight:700;min-width:36px}
 .ste.a{flex-direction:row-reverse;text-align:right}
 .sheet .btns{justify-content:center;margin-top:14px}
+@media (max-width:520px){#ctbl th,#ctbl td{padding-left:2px;padding-right:2px;font-size:13px}#ctbl td.h{min-width:34px}#ctbl .team .nm{max-width:82px}#ctbl .crest{width:22px;height:24px}}
 </style>
 </head>
 <body>
@@ -471,6 +472,7 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
     <div class="chips" id="cen1" role="group" aria-label="Base dos cálculos"></div>
     <p class="note" id="cenn1"></p>
     <div class="tiles" id="ctiles"></div>
+    <div><div class="sub">Título</div><div class="panel" id="c-t"></div></div>
     <div><div class="sub">Rebaixamento</div><div class="panel" id="c-rb"></div></div>
     <div><div class="sub">Libertadores direta (4 primeiros)</div><div class="panel" id="c-g4"></div></div>
     <div><div class="sub">Jogos decisivos</div><div class="panel" id="c-dec"><div class="empty">Calculando…</div></div></div>
@@ -967,6 +969,7 @@ function scenPts(){return inScen(()=>{const p=baseState().map(x=>x.p);fixModel()
 function renderChances(){
   renderCen();
   const sim=getSim(),L=TEAMS.map(team=>({team,...sim.c[team.id]}));
+  $('c-t').innerHTML=bars(L,'t','var(--s3)',0.5);
   $('c-rb').innerHTML=bars(L,'rb','var(--bad)',0.5);
   $('c-g4').innerHTML=bars(L,'g4','var(--zl)',0.5);
   const risk=[...L].sort((a,b)=>b.rb-a.rb).find(r=>r.rb<99.5)||L[0];
@@ -977,8 +980,8 @@ function renderChances(){
     <div class="panel tile"><div class="n" style="color:var(--bad)">${fp(risk.rb)}</div><div class="t">${risk.team.n}: maior risco entre os indefinidos</div></div>`;
   const SP=scenPts(),ptsCell=t=>{const d=SP[t.id]-t.p;return SP[t.id]+(d?` <small class="dl" style="color:var(--accent);font-weight:600">${d>0?'+':''}${d}</small>`:'');};
   const cell=(v,c)=>`<td class="h" style="background:color-mix(in srgb,${c} ${Math.round(v*0.7)}%,transparent)">${v<0.05?'–':v>=99.95?'100':fmt(v)}</td>`;
-  $('ctbl').innerHTML=`<thead><tr><th class="tl">Time</th><th>Pts</th><th>Final</th><th>G4</th><th>G6</th><th>Sul-A</th><th>Cai</th></tr></thead><tbody>`+
-   [...L].sort((a,b)=>b.pts-a.pts).map(r=>`<tr><td class="tl">${teamLink(r.team)}</td><td>${ptsCell(r.team)}</td><td>${fmt(r.pts)}</td>${cell(r.g4,'var(--zl)')}${cell(r.g6,'var(--zl2)')}${cell(r.sa,'var(--zs)')}${cell(r.rb,'var(--bad)')}</tr>`).join('')+`</tbody>`;
+  $('ctbl').innerHTML=`<thead><tr><th class="tl">Time</th><th>Pts</th><th>Final</th><th>Título</th><th>G4</th><th>G6</th><th>Sul-A</th><th>Cai</th></tr></thead><tbody>`+
+   [...L].sort((a,b)=>b.pts-a.pts).map(r=>`<tr><td class="tl">${teamLink(r.team)}</td><td>${ptsCell(r.team)}</td><td>${fmt(r.pts)}</td>${cell(r.t,'var(--s3)')}${cell(r.g4,'var(--zl)')}${cell(r.g6,'var(--zl2)')}${cell(r.sa,'var(--zs)')}${cell(r.rb,'var(--bad)')}</tr>`).join('')+`</tbody>`;
   $('c-dec').innerHTML='<div class="empty">Calculando…</div>';
   setTimeout(renderDecisive,30);
 }
