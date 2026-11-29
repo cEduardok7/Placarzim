@@ -519,7 +519,7 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
     <p class="note">Cada jogo é previsto só com o que se sabia antes da rodada (tabela, gols e forma até ali). </p>
   </section>
   <section class="view" id="v-aovivo">
-    <div class="lead"><h2>Ao vivo</h2><p>Marque os gols enquanto os jogos rolam e veja a tabela se acabasse agora</p></div>
+    <div class="lead"><h2>Ao vivo</h2><p id="lv-lead">Marque os gols enquanto os jogos rolam e veja a tabela se acabasse agora</p></div>
     <div class="chips" id="lv-r" role="group" aria-label="Rodada"></div>
     <div class="panel" id="lv-in"></div>
     <div class="btns"><button id="lv-clr">Zerar placares</button></div>
@@ -640,7 +640,7 @@ let API_OK=false;const LIVE_API={};
   for(let i=FIX.length-1;i>=0;i--){const f=FIX[i],m=list.find(x=>x.h===f.h&&x.a===f.a&&x.r>=f.r-1);if(!m)continue;
     if(fin.includes(m)){FIX.splice(i,1);continue;}
     if(m.utc){f.when=when(m.utc);f.utc=m.utc;}
-    if((m.st==='IN_PLAY'||m.st==='PAUSED')&&m.hs!=null)LIVE_API[f.id]=[m.hs,m.as];}
+    if((m.st==='IN_PLAY'||m.st==='PAUSED')&&m.hs!=null)LIVE_API[f.id]=[m.hs,m.as,m.st];}
   const dm=u=>{const o={};new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date(u)).forEach(p=>o[p.type]=p.value);return o;};
   const last=[...fin].sort((a,b)=>b.utc.localeCompare(a.utc))[0];
   if(last){const o=dm(last.utc);ULTIMO_JOGO=`${TEAMS[last.h].n} ${last.hs} x ${last.as} ${TEAMS[last.a].n} (${o.day}/${o.month})`;}
@@ -1218,9 +1218,10 @@ function renderAcertos(){
 /* =============== AO VIVO =============== */
 const lvRounds=()=>[37,38].filter(r=>ALLSIM.some(m=>m.r===r&&!m.real));
 function lvRound(){const rs=lvRounds();if(!rs.length)return 38;return rs.includes(S.lvr)?S.lvr:rs[0];}
+const liveOf=id=>API_OK?LIVE_API[id]:(S.live[id]||LIVE_API[id]);
 function liveTable(R){
   const st=TEAMS.map(blank);
-  ALLSIM.forEach(m=>{if(m.r!==R||m.real)return;const v=S.live[m.id]||LIVE_API[m.id];if(v)upd(st,{h:m.h,a:m.a,hs:v[0],as:v[1]},1);});
+  ALLSIM.forEach(m=>{if(m.r!==R||m.real)return;const v=liveOf(m.id);if(v)upd(st,{h:m.h,a:m.a,hs:v[0],as:v[1]},1);});
   return st;
 }
 function renderLiveBanner(){
@@ -1236,25 +1237,27 @@ function renderAoVivo(){
   $('lv-in').innerHTML=L.length?L.map(m=>{
     const h=TEAMS[m.h],a=TEAMS[m.a];
     if(m.real)return `<div class="lvg end"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${m.real[0]}</b><span>x</span><b>${m.real[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>Encerrado</span><span></span></div></div>`;
-    const v=S.live[m.id]||LIVE_API[m.id],f=fx(m.id);
+    const v=liveOf(m.id),f=fx(m.id);
+    if(API_OK){if(!v)return `<div class="lvg"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><span style="color:var(--muted);font-weight:600">${f&&f.when?f.when.split(' · ')[1]||'':''}</span></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>${f?f.when:''}</span><span>Não começou</span></div></div>`;
+      return `<div class="lvg on"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${v[0]}</b><span>x</span><b>${v[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span class="lv">● ${v[2]==='PAUSED'?'Intervalo':'Ao vivo'}</span><span>placar automático</span></div></div>`;}
     if(!v)return `<div class="lvg"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><button class="go" data-lvgo="${m.id}">Começou</button></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>${f?f.when:''}</span><span>Não começou</span></div></div>`;
     const st=(k)=>`<div class="st"><button data-lv="${m.id}" data-k="${k}" data-d="1" aria-label="Gol">+</button><button data-lv="${m.id}" data-k="${k}" data-d="-1" aria-label="Tirar gol"${v[k]?'':' disabled'}>−</button></div>`;
     return `<div class="lvg on"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc">${st(0)}<b>${v[0]}</b><span>x</span><b>${v[1]}</b>${st(1)}</div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span class="lv">● ${LIVE_API[m.id]&&!S.live[m.id]?'Ao vivo · placar automático':'Em andamento'}</span><button class="go" style="padding:3px 10px;font-size:12px" data-lvoff="${m.id}">Não começou</button></div></div>`;
   }).join(''):'<div class="empty">Sem jogos</div>';
   const st=liveTable(R),o=rankIds(st),pos=[];o.forEach((id,i)=>pos[id]=i+1);
-  const on=L.filter(m=>!m.real&&(S.live[m.id]||LIVE_API[m.id])).length;
-  $('lv-clr').disabled=!on;
+  const on=L.filter(m=>!m.real&&liveOf(m.id)).length;
+  $('lv-clr').disabled=!on;$('lv-clr').hidden=API_OK;
   $('lv-tbl').innerHTML=`<thead><tr><th>#</th><th></th><th class="tl">Time</th><th>P</th><th>J</th><th>SG</th></tr></thead><tbody>`+
-    o.map((id,i)=>{const t=TEAMS[id],s=st[id],p=i+1,d=t.pos-p,sg=s.gf-s.ga,playing=L.some(m=>!m.real&&(S.live[m.id]||LIVE_API[m.id])&&(m.h===id||m.a===id));
+    o.map((id,i)=>{const t=TEAMS[id],s=st[id],p=i+1,d=t.pos-p,sg=s.gf-s.ga,playing=L.some(m=>!m.real&&liveOf(m.id)&&(m.h===id||m.a===id));
       const dl=d>0?`<td class="dl up">▲${d}</td>`:d<0?`<td class="dl dn">▼${-d}</td>`:`<td class="dl eq">–</td>`;
       return `<tr class="${zone(p)}${d?' chg':''}"><td class="pos"${playing?' style="color:var(--bad)" title="Jogando agora"':''}>${p}</td>${dl}<td class="tl">${teamLink(t)}</td><td class="pts">${s.p}</td><td>${s.j}</td><td>${sg>0?'+':''}${sg}</td></tr>`;}).join('')+'</tbody>';
   const was=f=>TEAMS.filter(t=>f(t.pos)).map(t=>t.id),now=f=>TEAMS.filter(t=>f(pos[t.id])).map(t=>t.id);
   const diff=(f,inT,outT)=>{const a=was(f),b=now(f),i=b.filter(x=>!a.includes(x)),o2=a.filter(x=>!b.includes(x));return (i.length?`<div>${inT}: <b>${i.map(x=>TEAMS[x].n).join(', ')}</b></div>`:'')+(o2.length?`<div>${outT}: <b>${o2.map(x=>TEAMS[x].n).join(', ')}</b></div>`:'');};
   const z4=now(p=>p>=17).map(x=>TEAMS[x].n).join(', '),g4=now(p=>p<=4).map(x=>TEAMS[x].n).join(', ');
   const ch=diff(p=>p>=17,'Entraria no Z4','Sairia do Z4')+diff(p=>p<=6,'Entraria no G6','Sairia do G6');
-  $('lv-sum').innerHTML=on?`<div>Com os placares de agora, caem <b style="color:var(--bad)">${z4}</b>.</div><div>Libertadores direta: <b>${g4}</b>.</div>${ch||'<div style="color:var(--muted)">Nenhuma mudança de zona em relação à tabela de hoje.</div>'}`:'<div style="color:var(--muted)">Toque em <b>Começou</b> quando um jogo começar e marque os gols com o <b>+</b>. A tabela abaixo muda na hora.</div>';
+  $('lv-sum').innerHTML=on?`<div>Com os placares de agora, caem <b style="color:var(--bad)">${z4}</b>.</div><div>Libertadores direta: <b>${g4}</b>.</div>${ch||'<div style="color:var(--muted)">Nenhuma mudança de zona em relação à tabela de hoje.</div>'}`:API_OK?'<div style="color:var(--muted)">Nenhum jogo em andamento agora. Os placares aparecem aqui sozinhos quando a bola rolar.</div>':'<div style="color:var(--muted)">Toque em <b>Começou</b> quando um jogo começar e marque os gols com o <b>+</b>. A tabela abaixo muda na hora.</div>';
   const otherPend=R===38&&ALLSIM.some(m=>m.r===37&&!m.real);
-  $('lv-note').textContent=(API_OK?'Os placares dos jogos em andamento chegam sozinhos e a página se atualiza a cada 2 minutos. Se você mexer num placar, vale o seu. ':'')+'O número da posição fica vermelho nos times que estão jogando. A seta compara com a tabela oficial de hoje. Os placares ficam salvos só neste aparelho e não mexem no Simulador.'+(otherPend?' Jogos da 37ª rodada que ainda não aconteceram não entram nesta conta.':'');
+  $('lv-note').textContent=(API_OK?'Os placares chegam sozinhos e a página se atualiza a cada 2 minutos durante os jogos (pode haver alguns minutos de atraso). ':'')+'O número da posição fica vermelho nos times que estão jogando. A seta compara com a tabela oficial de hoje. Os placares ficam salvos só neste aparelho e não mexem no Simulador.'+(otherPend?' Jogos da 37ª rodada que ainda não aconteceram não entram nesta conta.':'');
 }
 document.addEventListener('click',e=>{
   let b=e.target.closest('[data-lvr]');if(b){S.lvr=+b.dataset.lvr;save();renderAoVivo();return;}
@@ -1424,6 +1427,7 @@ function goTeam(id){S.team=id;save();$('tsel').value=id;if(location.hash==='#tim
 document.addEventListener('click',e=>{const b=e.target.closest('[data-team]');if(b)goTeam(+b.dataset.team);});
 const setTheme=t=>{document.documentElement.dataset.theme=t;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)));try{localStorage.setItem('bras-theme',t);}catch(e){}};
 setTheme(document.documentElement.dataset.theme);
+if(API_OK)$('lv-lead').textContent='Placares em tempo real e a tabela se acabasse agora';
 $('dtem').textContent=(API_OK?'Atualizado ':'Dados de ')+DATA_EM;$('ultjogo').textContent='Após o jogo '+ULTIMO_JOGO;
 {const n=MATCHES.filter(m=>m.r===37).length;$('n37').textContent=n+' jogos da 37ª rodada já foram disputados. Os times que ainda não jogaram têm 36 jogos.';}
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setTheme(b.dataset.t);try{show((location.hash||'#tabela').slice(1));}catch(err){}}});
