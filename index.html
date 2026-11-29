@@ -421,6 +421,8 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
 .ste{display:flex;gap:8px}.ste .m{color:var(--muted);font-weight:700;min-width:36px}
 .ste.a{flex-direction:row-reverse;text-align:right}
 .sheet .btns{justify-content:center;margin-top:14px}
+.sheet .btns button[hidden]{display:none}
+.res[data-stats]:hover,.nx[data-stats]:hover,.lvg[data-stats]:hover,.lbr[data-stats]:hover{background:var(--fill)}
 @media (max-width:520px){#ctbl th,#ctbl td{padding-left:2px;padding-right:2px;font-size:13px}#ctbl td.h{min-width:34px}#ctbl .team .nm{max-width:82px}#ctbl .crest{width:22px;height:24px}}
 </style>
 </head>
@@ -1112,7 +1114,8 @@ function renderTimes(){
   const nxt=FIX.filter(f=>f.h===t.id||f.a===t.id).map(f=>{
     const home=f.h===t.id,o=TEAMS[home?f.a:f.h],pr=predict(ST_NOW,f.h,f.a,f.r===37?absOf(f.h):[],f.r===37?absOf(f.a):[]),pw=home?pr.p[0]:pr.p[2],pl=home?pr.p[2]:pr.p[0];
     return `<div class="nx"><b>${f.r}ª</b><span>${home?'Em casa':'Fora'} contra <b>${o.n}</b> · ${f.when}</span><div class="mini note">Chance de vitória ${pw}%, empate ${pr.p[1]}%, derrota ${pl}%</div></div>`;}).join('')||'<div class="empty">Sem jogos restantes.</div>';
-  const last=[...g].slice(-5).reverse().map(x=>`<div class="nx"><b>${x.res}</b><span>${x.home?'Casa':'Fora'} · <b>${x.gf} x ${x.ga}</b> ${TEAMS[x.opp].n} · ${x.r}ª rodada</span></div>`).join('');
+  const mid=x=>{const m=MATCHES.find(m=>m.r===x.r&&(x.home?(m.h===t.id&&m.a===x.opp):(m.a===t.id&&m.h===x.opp)));return m&&m.id;};
+  const last=[...g].slice(-5).reverse().map(x=>`<div class="nx"${stAttr(mid(x))}><b>${x.res}</b><span>${x.home?'Casa':'Fora'} · <b>${x.gf} x ${x.ga}</b> ${TEAMS[x.opp].n} · ${x.r}ª rodada</span></div>`).join('');
   const posSeries=Array.from({length:LR-25},(_,i)=>26+i).map(r=>POS[r][t.id]);
   const SK=teamStreaks(t.id),pl=(n,a,b)=>n===1?a:b;
   const rng_=x=>x.a===x.z?`${x.a}ª rodada`:`${x.a}ª a ${x.z}ª rodada`;
@@ -1122,10 +1125,10 @@ function renderTimes(){
   const vs=TEAMS.filter(o=>o.id!==t.id).sort((a,b)=>a.pos-b.pos).map(o=>{
     const gs=ALLSIM.filter(m=>(m.h===t.id&&m.a===o.id)||(m.a===t.id&&m.h===o.id)).sort((a,b)=>a.r-b.r).map(m=>{const home=m.h===t.id;
       if(!m.real){const f=FIX.find(x=>x.id===m.id);return {p:null,home,txt:'a jogar',when:f?f.when.split(' · ')[0]:''};}
-      const gf=home?m.real[0]:m.real[1],ga=home?m.real[1]:m.real[0];return {p:gf>ga?3:gf===ga?1:0,home,gf,ga,r:gf>ga?'V':gf===ga?'E':'D'};});
+      const gf=home?m.real[0]:m.real[1],ga=home?m.real[1]:m.real[0];return {p:gf>ga?3:gf===ga?1:0,home,gf,ga,r:gf>ga?'V':gf===ga?'E':'D',id:m.id};});
     return {o,gs,pts:gs.reduce((a,g)=>a+(g.p||0),0),n:gs.filter(g=>g.p!=null).length};});
   const grp=(f)=>{const L=vs.filter(x=>f(x.o.pos));const p=L.reduce((a,x)=>a+x.pts,0),n=L.reduce((a,x)=>a+x.n,0);return `${p} pts em ${n} jogos${n?' ('+Math.round(p/(3*n)*100)+'%)':''}`;};
-  const chip=g=>g.p==null?`<span class="vch P"><i>${g.when||'a jogar'}</i><small>${g.home?'casa':'fora'}</small></span>`:`<span class="vch ${g.r}"><i>${g.gf} x ${g.ga}</i><small>${g.home?'casa':'fora'}</small></span>`;
+  const chip=g=>g.p==null?`<span class="vch P"><i>${g.when||'a jogar'}</i><small>${g.home?'casa':'fora'}</small></span>`:`<span class="vch ${g.r}"${stAttr(g.id)}><i>${g.gf} x ${g.ga}</i><small>${g.home?'casa':'fora'}</small></span>`;
   const vsHtml=`<div><div class="sub">Contra cada time da Série A</div><div class="panel"><div class="nx"><span><b>Top 6</b> · ${grp(p=>p<=6&&p!==t.pos)}</span></div><div class="nx"><span><b>Zona de rebaixamento</b> · ${grp(p=>p>=17&&p!==t.pos)}</span></div>
     ${vs.map(x=>`<div class="vsr"><span class="vn">${crest(x.o)}<b>${x.o.n}</b></span>${x.gs.map(chip).join('')}</div>`).join('')}</div><p class="note">Os dois jogos da temporada contra cada time. Azul é vitória, amarelo empate, vermelho derrota e cinza jogo a fazer. Os times estão na ordem da tabela.</p></div>`;
   const nowNov=SK.cNov>=2?` · ${SK.cNov} jogos sem vencer`:'';
@@ -1220,7 +1223,7 @@ function renderRodadas(){
   if(r<=LR){
     const list=BACK.filter(b=>b.r===r);
     h=list.map(b=>{const m=b.m,H=TEAMS[m.h],A=TEAMS[m.a];
-      return `<div class="res"><span class="l">${H.n}</span><span class="sc">${m.hs} x ${m.as}</span><span class="r">${A.n}</span><span class="${b.ok?'ok':'no'}" title="Modelo previu ${PL[b.mp].toLowerCase()}">${b.ok?'✓':'✕'}</span></div>`;}).join('');
+      return `<div class="res"${stAttr(m.id)}><span class="l">${H.n}</span><span class="sc">${m.hs} x ${m.as}</span><span class="r">${A.n}</span><span class="${b.ok?'ok':'no'}" title="Modelo previu ${PL[b.mp].toLowerCase()}">${b.ok?'✓':'✕'}</span></div>`;}).join('');
     const ok=list.filter(b=>b.ok).length;
     note=`✓ marca o jogo em que o modelo apontou o resultado certo: ${ok} de ${list.length} nesta rodada.${r===37?` Só ${MATCHES.filter(m=>m.r===37).length} jogos da 37ª rodada foram disputados até agora.`:''}`;
     if(r===37)h+=FIX.filter(f=>f.r===37).map(f=>{const H=TEAMS[f.h],A=TEAMS[f.a],pr=predict(ST_NOW,f.h,f.a,absOf(f.h),absOf(f.a)),rl=S.real[f.id];
@@ -1282,7 +1285,7 @@ function renderAoVivo(){
   const fx=id=>FIX.find(f=>f.id===id);
   $('lv-in').innerHTML=L.length?L.map(m=>{
     const h=TEAMS[m.h],a=TEAMS[m.a];
-    if(m.real)return `<div class="lvg end"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${m.real[0]}</b><span>x</span><b>${m.real[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>Encerrado</span><span></span></div></div>`;
+    if(m.real)return `<div class="lvg end"${stAttr(m.id)}><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${m.real[0]}</b><span>x</span><b>${m.real[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>Encerrado</span><span>${API_OK?'ver estatísticas ›':''}</span></div></div>`;
     const v=liveOf(m.id),f=fx(m.id);
     if(API_OK){if(!v)return `<div class="lvg"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><span style="color:var(--muted);font-weight:600">${f&&f.when?f.when.split(' · ')[1]||'':''}</span></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>${f?f.when:''}</span><span>Não começou</span></div>${pbarLv(m)}</div>`;
       return `<div class="lvg on"${API_OK?` data-stats="${m.id}" role="button" tabindex="0"`:""}><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${v[0]}</b><span>x</span><b>${v[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span class="lv">● ${v[2]==='PAUSED'?'Intervalo':'Ao vivo'}</span><span>ver estatísticas ›</span></div></div>`;}
@@ -1293,7 +1296,7 @@ function renderAoVivo(){
   const st=liveTable(R),o=rankIds(st),pos=[];o.forEach((id,i)=>pos[id]=i+1);
   const on=L.filter(m=>!m.real&&liveOf(m.id)).length;
   $('lv-now').hidden=!on;$('lv-now').style.display=on?'flex':'none';
-  $('lv-last').innerHTML=MATCHES.slice(-6).reverse().map(m=>`<div class="lbr"><span class="tm">${crest(TEAMS[m.h])}<span>${TEAMS[m.h].n}</span></span><b>${m.hs} x ${m.as}</b><span class="tm a">${crest(TEAMS[m.a])}<span>${TEAMS[m.a].n}</span></span><small style="color:var(--muted)">${m.r}ª rodada</small></div>`).join('');
+  $('lv-last').innerHTML=MATCHES.slice(-6).reverse().map(m=>`<div class="lbr"${stAttr(m.id)}><span class="tm">${crest(TEAMS[m.h])}<span>${TEAMS[m.h].n}</span></span><b>${m.hs} x ${m.as}</b><span class="tm a">${crest(TEAMS[m.a])}<span>${TEAMS[m.a].n}</span></span><small style="color:var(--muted)">${m.r}ª rodada</small></div>`).join('');
   $('lv-clr').disabled=!on;$('lv-clr').hidden=API_OK||!on;
   $('lv-tbl').innerHTML=`<thead><tr><th>#</th><th></th><th class="tl">Time</th><th>P</th><th>J</th><th>SG</th></tr></thead><tbody>`+
     o.map((id,i)=>{const t=TEAMS[id],s=st[id],p=i+1,d=t.pos-p,sg=s.gf-s.ga,playing=L.some(m=>!m.real&&liveOf(m.id)&&(m.h===id||m.a===id));
@@ -1456,28 +1459,37 @@ function renderRetro(){
 /* =============== ESTATÍSTICAS AO VIVO (API-Football via Netlify) =============== */
 const ST_PT=[['Ball Possession','Posse de bola'],['Total Shots','Finalizações'],['Shots on Goal','Chutes no gol'],['Shots off Goal','Chutes para fora'],['Blocked Shots','Chutes bloqueados'],['Corner Kicks','Escanteios'],['Fouls','Faltas'],['Offsides','Impedimentos'],['Yellow Cards','Cartões amarelos'],['Red Cards','Cartões vermelhos'],['Goalkeeper Saves','Defesas do goleiro'],['Total passes','Passes'],['Passes %','Precisão de passe'],['expected_goals','Gols esperados (xG)']];
 const AF_ID={};
+const stAttr=id=>API_OK&&id?` data-stats="${id}" role="button" tabindex="0"`:'';
 async function getJSON(u){const r=await fetch(u,{cache:'no-store'});const d=await r.json().catch(()=>({erro:'Resposta inválida'}));if(!r.ok||d.erro)throw new Error(d.erro||('Erro '+r.status));return d;}
 function statsSheet(){let el=$('stsheet');if(el)return el;el=document.createElement('div');el.id='stsheet';el.className='shm sheet';el.innerHTML='<div class="sbox" role="dialog" aria-modal="true" aria-label="Estatísticas do jogo"><div id="stbody"></div><div class="btns"><button class="pri" id="st-ref">Atualizar</button><button id="st-x">Fechar</button></div></div>';
   document.body.appendChild(el);el.addEventListener('click',e=>{if(e.target===el)el.hidden=true;});$('st-x').onclick=()=>el.hidden=true;return el;}
+let AF_SEASON=null;
+async function afIdOf(m){
+  if(AF_ID[m.id])return AF_ID[m.id];
+  if(!AF_SEASON)AF_SEASON=await getJSON('/api/stats?temporada=1');
+  (AF_SEASON.jogos||[]).forEach(j=>{const h=teamFromName(j.h),a=teamFromName(j.a),x=ALLSIM.find(y=>y.h===h&&y.a===a);if(x)AF_ID[x.id]=j.id;});
+  return AF_ID[m.id];
+}
 async function openStats(mid){
-  const m=ALLSIM.find(x=>x.id===mid);if(!m)return;const h=TEAMS[m.h],a=TEAMS[m.a],v=liveOf(mid)||[0,0];
-  const el=statsSheet();el.hidden=false;$('st-ref').onclick=()=>openStats(mid);
-  const head=(gh,ga,min)=>`<div class="sth"><span class="tm">${crest(h)}<b>${h.n}</b></span><span class="sc">${gh} x ${ga}${min?`<small>${min}'</small>`:''}</span><span class="tm a">${crest(a)}<b>${a.n}</b></span></div>`;
-  $('stbody').innerHTML=head(v[0],v[1])+'<div class="empty">Carregando estatísticas…</div>';
+  const m=ALLSIM.find(x=>x.id===mid);if(!m)return;const h=TEAMS[m.h],a=TEAMS[m.a],v=m.real||liveOf(mid)||[0,0];
+  const el=statsSheet();el.hidden=false;$('st-ref').onclick=()=>openStats(mid);$('st-ref').hidden=!!m.real;
+  const head=(gh,ga,tag)=>`<div class="sth"><span class="tm">${crest(h)}<b>${h.n}</b></span><span class="sc">${gh} x ${ga}<small${m.real?' style="color:var(--muted)"':''}>${tag}</small></span><span class="tm a">${crest(a)}<b>${a.n}</b></span></div>`;
+  const tag0=m.real?`Encerrado · ${m.r}ª rodada`:'Ao vivo';
+  $('stbody').innerHTML=head(v[0],v[1],tag0)+'<div class="empty">Carregando estatísticas…</div>';
   try{
-    if(!AF_ID[mid]){const L=await getJSON('/api/stats');const j=(L.jogos||[]).find(x=>teamFromName(x.h)===m.h&&teamFromName(x.a)===m.a);
-      if(!j){$('stbody').innerHTML=head(v[0],v[1])+'<div class="empty">Este jogo ainda não aparece como ao vivo na API de estatísticas. A lista é conferida a cada 5 minutos; tente de novo daqui a pouco.</div>';return;}
-      AF_ID[mid]=j.id;}
-    const d=await getJSON('/api/stats?id='+AF_ID[mid]);
+    const id=await afIdOf(m);
+    if(!id){$('stbody').innerHTML=head(v[0],v[1],tag0)+'<div class="empty">Não encontrei este jogo na API de estatísticas.</div>';return;}
+    const d=await getJSON('/api/stats?id='+id);
     const val=x=>x==null?0:typeof x==='string'?parseFloat(x)||0:x;
     const rows=ST_PT.map(([k,l])=>{const s=(d.stats||[]).find(x=>x.k===k);if(!s||(s.h==null&&s.a==null))return '';const x=val(s.h),y=val(s.a),t=x+y||1;
       return `<div class="str"><b>${s.h??0}</b><span>${l}</span><b>${s.a??0}</b><div class="stb" style="${pcols(h,a)}"><i style="width:${x/t*100}%;background:var(--home)"></i><i style="width:${y/t*100}%;background:var(--away)"></i></div></div>`;}).join('');
     const ic=e=>e.tipo==='Goal'?(e.det==='Own Goal'?'⚽ (contra)':e.det==='Penalty'?'⚽ (pênalti)':e.det==='Missed Penalty'?'❌ pênalti perdido':'⚽'):e.tipo==='Card'?(/Red/.test(e.det)?'🟥':'🟨'):e.tipo==='Var'?'VAR':'';
     const ev=(d.eventos||[]).filter(e=>ic(e)).map(e=>`<div class="ste ${e.lado}"><span class="m">${e.min}${e.ext?'+'+e.ext:''}'</span><span>${ic(e)} ${e.jog||''}${e.tipo==='Var'?' · '+e.det:''}</span></div>`).join('');
     const o={};new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date(d.at)).forEach(p=>o[p.type]=p.value);
-    $('stbody').innerHTML=head(d.gh??v[0],d.ga??v[1],d.min)+(rows?`<div class="sts">${rows}</div>`:'<div class="empty">A API ainda não tem estatísticas deste jogo.</div>')+(ev?`<div class="sub" style="margin:14px 0 6px">Lances</div><div class="stev">${ev}</div>`:'')+
-      `<p class="note" style="margin:10px 0 0">Dados da API-Football de ${o.hour}:${o.minute}. Para caber no plano grátis, as estatísticas são renovadas a cada 4 minutos.</p>`;
-  }catch(err){$('stbody').innerHTML=head(v[0],v[1])+`<div class="empty">Não deu para carregar as estatísticas: ${String(err.message||err).replace(/[<>&]/g,'')}</div>`;}
+    const gh=m.real?m.real[0]:(d.gh??v[0]),ga=m.real?m.real[1]:(d.ga??v[1]);
+    $('stbody').innerHTML=head(gh,ga,tag0)+(rows?`<div class="sts">${rows}</div>`:'<div class="empty">A API não tem estatísticas deste jogo.</div>')+(ev?`<div class="sub" style="margin:14px 0 6px">Lances</div><div class="stev">${ev}</div>`:'')+
+      `<p class="note" style="margin:10px 0 0">${m.real?'Estatísticas finais da API-Football.':`Dados da API-Football de ${o.hour}:${o.minute}. Para caber no plano grátis, as estatísticas são renovadas a cada 4 minutos.`}</p>`;
+  }catch(err){$('stbody').innerHTML=head(v[0],v[1],tag0)+`<div class="empty">Não deu para carregar as estatísticas: ${String(err.message||err).replace(/[<>&]/g,'')}</div>`;}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-stats]');if(b&&API_OK){e.preventDefault();openStats(b.dataset.stats);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('stsheet'))$('stsheet').hidden=true;const b=e.target.closest&&e.target.closest('[data-stats]');if(b&&API_OK&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openStats(b.dataset.stats);}});
