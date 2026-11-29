@@ -356,6 +356,8 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
 .livebn::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--bad);animation:pulse 1.4s infinite}
 .livebn span{margin-left:auto;color:var(--muted);font-weight:500}
 .livebox{padding:4px 0}
+#lv-last{padding:0}#lv-last .lbr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2px 10px;padding:10px 16px;border-top:1px solid var(--line)}#lv-last .lbr:first-child{border-top:0}#lv-last .tm{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;min-width:0}#lv-last .tm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lv-last .tm.a{flex-direction:row-reverse;text-align:right}#lv-last b{font-size:18px;font-weight:700}#lv-last small{grid-column:1/-1;text-align:center;font-size:11.5px}
+.lvg .lvb{grid-column:1/-1;height:18px;font-size:11px;margin-top:2px}
 .livebn[hidden],.livebox[hidden]{display:none}
 .livebox .lbh{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 6px;font-size:13.5px}
 .livebox .lvt{color:var(--bad);font-weight:700;animation:pulse 1.4s infinite}
@@ -367,7 +369,6 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
 .livebox .lbr b{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
 .livebox .lbr small{grid-column:1/-1;text-align:center;color:var(--bad);font-size:11.5px;font-weight:600}
 @keyframes pulse{50%{opacity:.25}}
-.more [data-v="aovivo"]{color:var(--bad)}
 .lvg{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .lvg:last-child{border-bottom:0}
 .lvg .tm{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;min-width:0}
@@ -409,15 +410,15 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
       <div class="seg" role="group" aria-label="Tema"><button data-t="light" aria-pressed="true">☀ Claro</button><button data-t="dark" aria-pressed="false">☾ Escuro</button></div>
     </div>
     <nav role="tablist" aria-label="Seções">
+      <button role="tab" data-v="jogos">Jogos</button>
       <button role="tab" data-v="tabela">Tabela</button>
       <button role="tab" data-v="chances">Chances</button>
-      <button role="tab" data-v="caminhos">Caminhos</button>
       <button role="tab" data-v="simulador">Simulador</button>
       <button role="tab" data-v="times">Times</button>
       <button role="tab" id="more" aria-expanded="false" aria-controls="more-row">Mais ▾</button>
     </nav>
     <div class="more" id="more-row" hidden>
-      <button data-v="aovivo">● Ao vivo</button>
+      <button data-v="caminhos">Caminhos</button>
       <button data-v="palpites">Palpites</button>
       <button data-v="destaques">Destaques</button>
       <button data-v="confronto">Confronto</button>
@@ -432,10 +433,7 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
 <main>
   <section class="view" id="v-tabela">
     <div class="lead"><h2>Classificação</h2><p id="ultjogo"></p></div>
-    <div class="panel livebox" id="livebox" hidden></div>
-    <a class="livebn" id="livebn" href="#aovivo" hidden></a>
-    <div id="nxt"></div>
-    <div class="chips" id="tmode" role="group" aria-label="Tipo de tabela"></div>
+        <div class="chips" id="tmode" role="group" aria-label="Tipo de tabela"></div>
     <div class="panel tw"><table id="tbl"></table></div>
     <div class="legend">
       <span style="--c:var(--zl)">Libertadores (1º ao 4º)</span>
@@ -530,17 +528,21 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
     <div><div class="sub">Onde você discorda do modelo</div><div class="panel" id="dis"></div></div>
     <p class="note">Cada jogo é previsto só com o que se sabia antes da rodada (tabela, gols e forma até ali). </p>
   </section>
-  <section class="view" id="v-aovivo">
-    <div class="lead"><h2>Ao vivo</h2><p id="lv-lead">Marque os gols enquanto os jogos rolam e veja a tabela se acabasse agora</p></div>
-    <div class="chips" id="lv-r" role="group" aria-label="Rodada"></div>
+  <section class="view" id="v-jogos">
+    <div class="lead"><h2>Jogos</h2><p id="lv-lead">Rodadas finais do Brasileirão</p></div>
+    <div class="panel livebox" id="livebox" hidden></div>
+    <div><div class="sub">Jogos da rodada</div><div class="chips" id="lv-r" role="group" aria-label="Rodada"></div></div>
     <div class="panel" id="lv-in"></div>
     <div class="btns"><button id="lv-clr">Zerar placares</button></div>
-    <div class="panel sumbox" id="lv-sum"></div>
-    <div><div class="sub">Se acabasse agora</div><div class="panel tw"><table id="lv-tbl"></table></div></div>
-    <div class="legend">
-      <span style="--c:var(--zl)">Libertadores</span><span style="--c:var(--zl2)">Pré-Libertadores</span>
-      <span style="--c:var(--zs)">Sul-Americana</span><span style="--c:var(--zr)">Rebaixamento</span>
+    <div id="lv-now" style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel sumbox" id="lv-sum"></div>
+      <div><div class="sub">Se acabasse agora</div><div class="panel tw"><table id="lv-tbl"></table></div></div>
+      <div class="legend">
+        <span style="--c:var(--zl)">Libertadores</span><span style="--c:var(--zl2)">Pré-Libertadores</span>
+        <span style="--c:var(--zs)">Sul-Americana</span><span style="--c:var(--zr)">Rebaixamento</span>
+      </div>
     </div>
+    <div><div class="sub">Últimos resultados</div><div class="panel" id="lv-last"></div></div>
     <p class="note" id="lv-note"></p>
   </section>
 
@@ -851,7 +853,6 @@ function sideTable(side){ /* tabela só dos jogos em casa ou só fora, com todos
   return TEAMS.map(t=>({t,...st[t.id],sg:st[t.id].gf-st[t.id].ga})).sort((a,b)=>b.p-a.p||b.w-a.w||b.sg-a.sg||b.gf-a.gf);
 }
 function renderTabela(){
-  renderNext();
   const md=S.tmode||'g';
   $('tmode').innerHTML=[['g','Geral'],['h','Mandante'],['a','Visitante']].map(([k,l])=>`<button aria-pressed="${md===k}" data-tm="${k}">${l}</button>`).join('');
   if(md!=='g'){
@@ -1228,6 +1229,7 @@ function renderAcertos(){
 /* =============== EVENTOS E NAVEGAÇÃO =============== */
 
 /* =============== AO VIVO =============== */
+const pbarLv=m=>{const h=TEAMS[m.h],a=TEAMS[m.a],pr=predict(ST_NOW,m.h,m.a,m.r===37?absOf(m.h):[],m.r===37?absOf(m.a):[]).p;return `<span class="bar lvb" style="${pcols(h,a)}" title="Chance: ${h.n} ${pr[0]}%, empate ${pr[1]}%, ${a.n} ${pr[2]}%"><span class="h" style="flex-basis:${pr[0]}%">${pr[0]}</span><span class="d" style="flex-basis:${pr[1]}%">${pr[1]}</span><span class="a" style="flex-basis:${pr[2]}%">${pr[2]}</span></span>`;};
 const lvRounds=()=>[37,38].filter(r=>ALLSIM.some(m=>m.r===r&&!m.real));
 function lvRound(){const rs=lvRounds();if(!rs.length)return 38;return rs.includes(S.lvr)?S.lvr:rs[0];}
 const liveOf=id=>API_OK?LIVE_API[id]:(S.live[id]||LIVE_API[id]);
@@ -1238,14 +1240,12 @@ function liveTable(R){
 }
 function renderLiveBanner(){
   const lb=$('livebox'),live=ALLSIM.filter(m=>!m.real&&liveOf(m.id));
-  lb.hidden=!live.length;
-  if(live.length)lb.innerHTML=`<div class="lbh"><span class="lvt">● Ao vivo agora</span><a href="#aovivo">tabela ao vivo ›</a></div>`+live.map(m=>{const h=TEAMS[m.h],a=TEAMS[m.a],v=liveOf(m.id);
-    return `<a class="lbr" href="#aovivo"><span class="tm">${crest(h)}<span>${h.n}</span></span><b>${v[0]} x ${v[1]}</b><span class="tm a">${crest(a)}<span>${a.n}</span></span><small>${v[2]==='PAUSED'?'Intervalo':API_OK?'Ao vivo':'Seu placar'}</small></a>`;}).join('');
-  const rs=lvRounds(),b=$('livebn');if(!rs.length||live.length){b.hidden=true;return;}
-  const R=rs[0],left=ALLSIM.filter(m=>m.r===R&&!m.real).length;
-  b.hidden=false;b.innerHTML=`Rodada ${R} ao vivo<span>${left} ${left===1?'jogo':'jogos'} · acompanhar ›</span>`;
+  lb.hidden=!live.length;if(!live.length)return;
+  lb.innerHTML=`<div class="lbh"><span class="lvt">● Ao vivo agora</span><a href="#lv-now" onclick="event.preventDefault();$('lv-now').scrollIntoView({behavior:'smooth'})">tabela se acabasse agora ›</a></div>`+live.map(m=>{const h=TEAMS[m.h],a=TEAMS[m.a],v=liveOf(m.id);
+    return `<div class="lbr"><span class="tm">${crest(h)}<span>${h.n}</span></span><b>${v[0]} x ${v[1]}</b><span class="tm a">${crest(a)}<span>${a.n}</span></span><small>${v[2]==='PAUSED'?'Intervalo':API_OK?'Ao vivo':'Seu placar'}</small></div>`;}).join('');
 }
 function renderAoVivo(){
+  renderLiveBanner();
   const rs=lvRounds(),R=lvRound();
   $('lv-r').innerHTML=rs.map(r=>`<button data-lvr="${r}" aria-pressed="${r===R}">Rodada ${r}</button>`).join('');
   const L=ALLSIM.filter(m=>m.r===R);
@@ -1254,15 +1254,17 @@ function renderAoVivo(){
     const h=TEAMS[m.h],a=TEAMS[m.a];
     if(m.real)return `<div class="lvg end"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${m.real[0]}</b><span>x</span><b>${m.real[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>Encerrado</span><span></span></div></div>`;
     const v=liveOf(m.id),f=fx(m.id);
-    if(API_OK){if(!v)return `<div class="lvg"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><span style="color:var(--muted);font-weight:600">${f&&f.when?f.when.split(' · ')[1]||'':''}</span></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>${f?f.when:''}</span><span>Não começou</span></div></div>`;
+    if(API_OK){if(!v)return `<div class="lvg"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><span style="color:var(--muted);font-weight:600">${f&&f.when?f.when.split(' · ')[1]||'':''}</span></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>${f?f.when:''}</span><span>Não começou</span></div>${pbarLv(m)}</div>`;
       return `<div class="lvg on"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><b>${v[0]}</b><span>x</span><b>${v[1]}</b></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span class="lv">● ${v[2]==='PAUSED'?'Intervalo':'Ao vivo'}</span><span>placar automático</span></div></div>`;}
-    if(!v)return `<div class="lvg"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><button class="go" data-lvgo="${m.id}">Começou</button></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>${f?f.when:''}</span><span>Não começou</span></div></div>`;
+    if(!v)return `<div class="lvg"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc"><button class="go" data-lvgo="${m.id}">Começou</button></div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span>${f?f.when:''}</span><span>Não começou</span></div>${pbarLv(m)}</div>`;
     const st=(k)=>`<div class="st"><button data-lv="${m.id}" data-k="${k}" data-d="1" aria-label="Gol">+</button><button data-lv="${m.id}" data-k="${k}" data-d="-1" aria-label="Tirar gol"${v[k]?'':' disabled'}>−</button></div>`;
     return `<div class="lvg on"><div class="tm">${crest(h)}<span>${h.n}</span></div><div class="sc">${st(0)}<b>${v[0]}</b><span>x</span><b>${v[1]}</b>${st(1)}</div><div class="tm a">${crest(a)}<span>${a.n}</span></div><div class="meta"><span class="lv">● ${LIVE_API[m.id]&&!S.live[m.id]?'Ao vivo · placar automático':'Em andamento'}</span><button class="go" style="padding:3px 10px;font-size:12px" data-lvoff="${m.id}">Não começou</button></div></div>`;
   }).join(''):'<div class="empty">Sem jogos</div>';
   const st=liveTable(R),o=rankIds(st),pos=[];o.forEach((id,i)=>pos[id]=i+1);
   const on=L.filter(m=>!m.real&&liveOf(m.id)).length;
-  $('lv-clr').disabled=!on;$('lv-clr').hidden=API_OK;
+  $('lv-now').hidden=!on;$('lv-now').style.display=on?'flex':'none';
+  $('lv-last').innerHTML=MATCHES.slice(-6).reverse().map(m=>`<div class="lbr"><span class="tm">${crest(TEAMS[m.h])}<span>${TEAMS[m.h].n}</span></span><b>${m.hs} x ${m.as}</b><span class="tm a">${crest(TEAMS[m.a])}<span>${TEAMS[m.a].n}</span></span><small style="color:var(--muted)">${m.r}ª rodada</small></div>`).join('');
+  $('lv-clr').disabled=!on;$('lv-clr').hidden=API_OK||!on;
   $('lv-tbl').innerHTML=`<thead><tr><th>#</th><th></th><th class="tl">Time</th><th>P</th><th>J</th><th>SG</th></tr></thead><tbody>`+
     o.map((id,i)=>{const t=TEAMS[id],s=st[id],p=i+1,d=t.pos-p,sg=s.gf-s.ga,playing=L.some(m=>!m.real&&liveOf(m.id)&&(m.h===id||m.a===id));
       const dl=d>0?`<td class="dl up">▲${d}</td>`:d<0?`<td class="dl dn">▼${-d}</td>`:`<td class="dl eq">–</td>`;
@@ -1421,9 +1423,10 @@ function renderRetro(){
     <p class="note">Calculado com todos os jogos reais da temporada. Em caso de empate em um recorde, aparece o primeiro time encontrado.</p>`;
 }
 
-const views=['aovivo','retro','tabela','chances','caminhos','destaques','simulador','palpites','times','confronto','evolucao','rodadas','acertos'];
+const views=['jogos','retro','tabela','chances','caminhos','destaques','simulador','palpites','times','confronto','evolucao','rodadas','acertos'];
 function show(v){
-  if(!views.includes(v))v='tabela';
+  if(v==='aovivo')v='jogos';
+  if(!views.includes(v))v='jogos';
   views.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
   document.querySelectorAll('header [data-v]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
   {const sec=document.querySelector('#more-row [data-v="'+v+'"]'),mb=$('more');mb.setAttribute('aria-selected',!!sec);mb.textContent=(sec?sec.textContent.replace('● ',''):'Mais')+' ▾';$('more-row').hidden=true;mb.setAttribute('aria-expanded','false');}
@@ -1435,9 +1438,8 @@ function show(v){
   if(v==='evolucao')renderEvo();
   if(v==='acertos')renderAcertos();
   if(v==='palpites')renderPalpites();
-  if(v==='aovivo')renderAoVivo();
+  if(v==='jogos')renderAoVivo();
   if(v==='retro')renderRetro();
-  if(v==='tabela')renderLiveBanner();
 }
 function goTeam(id){S.team=id;save();$('tsel').value=id;if(location.hash==='#times')show('times');else location.hash='times';}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-team]');if(b)goTeam(+b.dataset.team);});
@@ -1446,9 +1448,9 @@ setTheme(document.documentElement.dataset.theme);
 if(API_OK)$('lv-lead').textContent='Placares em tempo real e a tabela se acabasse agora';
 $('dtem').textContent=(API_OK?'Atualizado ':'Dados de ')+DATA_EM;$('ultjogo').textContent='Após o jogo '+ULTIMO_JOGO;
 {const n=MATCHES.filter(m=>m.r===37).length;$('n37').textContent=n+' jogos da 37ª rodada já foram disputados. Os times que ainda não jogaram têm 36 jogos.';}
-document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setTheme(b.dataset.t);try{show((location.hash||'#tabela').slice(1));}catch(err){}}});
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setTheme(b.dataset.t);try{show((location.hash||'#jogos').slice(1));}catch(err){}}});
 document.querySelector('header').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='more'){const r=$('more-row');r.hidden=!r.hidden;b.setAttribute('aria-expanded',String(!r.hidden));return;}if(b.dataset.v)location.hash=b.dataset.v;});
-setInterval(()=>{if(API_OK&&['#aovivo','#tabela',''].includes(location.hash)&&(Object.keys(LIVE_API).length||FIX.some(f=>f.utc&&Math.abs(Date.now()-Date.parse(f.utc))<3*3600e3)))location.reload();},120000);
+setInterval(()=>{if(API_OK&&['#jogos','#aovivo',''].includes(location.hash)&&(Object.keys(LIVE_API).length||FIX.some(f=>f.utc&&Math.abs(Date.now()-Date.parse(f.utc))<3*3600e3)))location.reload();},120000);
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
 $('rsel').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.round=+b.dataset.r;save();renderRodadas();}});
 $('psel').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.prd=+b.dataset.pr;save();renderPalpites();}});
