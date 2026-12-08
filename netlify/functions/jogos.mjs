@@ -2,9 +2,12 @@
 // e devolve uma lista enxuta para o site. A chave fica guardada no Netlify
 // (variável de ambiente FOOTBALL_DATA_KEY) e nunca aparece no navegador.
 
-export default async () => {
+export default async (req) => {
   const key = Netlify.env.get("FOOTBALL_DATA_KEY");
-  const season = Netlify.env.get("TEMPORADA") || "2026";
+  // temporada pedida pelo site (?temporada=2027); sem ela, usa a variável TEMPORADA ou o ano atual
+  const pedida = new URL(req.url).searchParams.get("temporada");
+  const season = /^20\d\d$/.test(pedida || "") ? pedida : (Netlify.env.get("TEMPORADA") || String(new Date().getUTCFullYear()));
+  const antiga = +season < new Date().getUTCFullYear() - 1;
   const json = (obj, status = 200, cache = true) =>
     new Response(JSON.stringify(obj), {
       status,
@@ -15,7 +18,8 @@ export default async () => {
         // no máximo 2 vezes por minuto e o limite grátis (10/min) não estoura.
         "cache-control": cache ? "public, max-age=0, must-revalidate" : "no-store",
         // CDN guarda só 30 segundos e nunca entrega cópia velha
-        "netlify-cdn-cache-control": cache ? "public, s-maxage=30" : "no-store",
+        // temporadas antigas não mudam: a CDN guarda por 1 dia
+        "netlify-cdn-cache-control": cache ? (antiga ? "public, s-maxage=86400" : "public, s-maxage=30") : "no-store",
       },
     });
 
